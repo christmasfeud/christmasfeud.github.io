@@ -92,7 +92,8 @@ function draw(){var ph=S.phase,pn=/^(lobby|intro|winner|fm|final)/.test(ph)||S.p
   var m='',L=S.last;if(L)m=esc(L.name)+': '+(L.text==="Time's up"?"time's up":'"'+esc(L.text)+'"')+(S.redo>=0?'  <small style="opacity:.8">'+TE[S.redo]+' can allow another try</small>':'');
   else if(ph==='faceoff')m=N(S.pair[0])+' vs. '+N(S.pair[1])+': hit the buzzer!';else if(ph==='fo_answer')m=N(S.active)+', your answer?';else if(ph==='choice')m=N(S.active)+': play or pass?';else if(ph==='play')m=N(S.active)+"'s turn";else if(ph==='steal')m=TE[1-S.control]+' can steal! '+N(S.active)+' gives the answer';
   else if(ph==='roundend')m=TE[S.won.team]+' wins '+S.won.pts+' points. Press Next on any phone';
-  $('low').firstChild.innerHTML=m}
+  if(!L&&S.miss&&S.redo>=0)m+='<br><small style="opacity:.85">Not on the board: "'+esc(S.miss.text)+'". Typo? '+TE[S.redo]+' can allow another try</small>';
+  $('low').firstChild.innerHTML=m;$('low').style.fontSize=!L&&S.miss&&S.redo>=0?'.78em':''}
 function list(t){return '<div class="tl" style="'+(t?'right:8em;background:#1b6e45':'right:34em;background:#a61f27')+'"><h2 class="d">'+TE[t]+'</h2>'+S.players.filter(function(p){return p.team===t}).map(function(p){return '<p>'+esc(p.name)+'</p>'}).join('')+'</div>'}
 function panel(){var ph=S.phase,h,f=S.fm;
   if(S.paused)h='<h1 class="d" style="padding-top:2.6em">Paused</h1><p style="font-size:3.4em;margin-top:.6em">Press Resume on any phone</p>';

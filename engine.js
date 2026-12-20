@@ -16,6 +16,9 @@ function match(guess,answers){
     else for(var k=0;k+t.length<=g.length;k++){var ok=1,ex=1;for(var m=0;m<t.length;m++){if(g[k+m]!==t[m])ex=0;if(!near(g[k+m],t[m])){ok=0;break}}if(ok)s=Math.max(s,(ex?100:50)+tj.length)}
     if(s>bs){bs=s;best=i}
   })});return best}
+// Misspelled too badly to accept, but close enough to ask the player to check it.
+function close(guess,answers,up){var g=toks(guess).join('');if(g.length<4||/\d/.test(g))return false;
+  return answers.some(function(a,i){return !up[i]&&[a[0]].concat(a[2]||[]).some(function(al){var t=toks(al).join(''),n=Math.max(g.length,t.length);return t.length>=4&&lev(g,t)<=Math.max(1,Math.floor(n*.4))})})}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 
 var T={buzz:60000,face:25000,choice:25000,play:45000,steal:60000,fm1:75000,fm2:85000};
@@ -27,7 +30,7 @@ function Engine(Q,opt){opt=opt||{};
   function P(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i];return null}
   function team(t){return S.players.filter(function(p){return p.team===t})}
   function ev(n,d){emit(n,d||{})}
-  function time(ms){S.deadline=ms?now()+ms:0}
+  function time(ms){S.nudged=0;S.deadline=ms?now()+ms:0}
   function beat(ms,to){S.beat={until:now()+ms,to:to};S.deadline=0}
   function q(){return Q.MAIN[S.qi]}
   function nextUp(t){var m=team(t);if(!m.length)return null;S.turn[t]=(S.turn[t]+1)%m.length;return m[S.turn[t]].id}
@@ -36,7 +39,7 @@ function Engine(Q,opt){opt=opt||{};
     function free(f){return pool.filter(function(i){return S.used.indexOf(i)<0&&(!f||!!Q.MAIN[i].x===xm)})}
     var c=free(true);if(!c.length)c=free(false);if(!c.length){S.used=[];c=pool}
     S.qi=shuffle(c)[0];S.used.push(S.qi)}
-  function startRound(){pickQ();S.revealed=q().a.map(function(){return false});S.strikes=0;S.bank=0;S.control=-1;S.active=null;S.fo=null;S.last=null;S.pairs=0;snap=null;S.redo=-1;
+  function startRound(){pickQ();S.revealed=q().a.map(function(){return false});S.strikes=0;S.bank=0;S.control=-1;S.active=null;S.fo=null;S.last=null;S.pairs=0;S.miss=null;snap=null;S.redo=-1;
     S.mult=MULT[Math.min(S.round,MULT.length-1)];S.phase='intro';beat(3500,'faceoff');ev('round')}
   function clearLast(){S.last=null}
   var to={
@@ -50,7 +53,7 @@ function Engine(Q,opt){opt=opt||{};
     fmreveal:function(){fmStep()},
     final:function(){S.phase='final';var w=S.fm.total>=GOAL;ev(w?'bigwin':'gameover')}
   };
-  function award(t){snap=null;S.redo=-1;S.phase='roundend';S.active=null;S.deadline=0;S.last=null;S.won={team:t,pts:S.bank*S.mult};S.scores[t]+=S.won.pts;ev('award')}
+  function award(t){S.miss=null;snap=null;S.redo=-1;S.phase='roundend';S.active=null;S.deadline=0;S.last=null;S.won={team:t,pts:S.bank*S.mult};S.scores[t]+=S.won.pts;ev('award')}
   function hit(i){S.revealed[i]=true;S.bank+=q().a[i][1];ev('ding')}
   function allUp(){return S.revealed.every(Boolean)}
   function submit(id,text){
@@ -60,8 +63,10 @@ function Engine(Q,opt){opt=opt||{};
     text=timeout?'':String(text).slice(0,60).trim();if(!timeout&&!text)return;
     var i=timeout?-1:match(text,q().a);
     if(i>=0&&S.revealed[i]){S.note={to:id,text:'"'+text+'" is already up. Try again.',n:++S.seq};ev('dup');return}
+    if(i<0&&!timeout&&!S.nudged&&close(text,q().a,S.revealed)){S.nudged=1;S.deadline=Math.max(S.deadline,now()+20000);S.note={to:id,text:'Check the spelling of "'+text+'" and send it again. No strike yet.',n:++S.seq};ev('dup');return}
     snap=JSON.stringify({phase:t,active:S.active,revealed:S.revealed,strikes:S.strikes,bank:S.bank,control:S.control,fo:S.fo,pair:S.pair,turn:S.turn,pairs:S.pairs});
     S.redo=i<0?1-me.team:-1;
+    S.miss=i<0&&!timeout?{name:me.name,text:text}:null;
     S.last={name:me.name,team:me.team,text:timeout?"Time's up":text,hit:i};
     if(i>=0)hit(i);else ev('strike',{n:t==='play'?S.strikes+1:1});
     if(t==='fo_answer'){var f=S.fo;
@@ -76,13 +81,13 @@ function Engine(Q,opt){opt=opt||{};
     }else beat(i<0?7000:3000,i<0?'award0':'awardS')
   }
   function redo(id){var p=P(id);if(!p||S.redo<0||p.team!==S.redo||!snap)return;
-    var o=JSON.parse(snap);Object.keys(o).forEach(function(k){S[k]=o[k]});snap=null;S.redo=-1;S.beat=null;S.paused=0;S.last=null;
+    var o=JSON.parse(snap);Object.keys(o).forEach(function(k){S[k]=o[k]});snap=null;S.redo=-1;S.beat=null;S.paused=0;S.last=null;S.miss=null;
     time(S.phase==='steal'?T.steal:S.phase==='play'?T.play:T.face);ev('turn')}
   function next(){
     if(S.phase==='roundend'){S.round++;if(S.round>=MULT.length&&S.scores[0]!==S.scores[1]){S.phase='winner';S.champ=S.scores[0]>S.scores[1]?0:1;ev('gamewin')}else startRound();return}
     if(S.phase==='winner'){fmStart();return}
     if(S.phase==='final')lobby()}
-  function lobby(){S.phase='lobby';S.scores=[0,0];S.beat=null;S.paused=0;S.deadline=0;S.active=null;S.fm=null;S.redo=-1;S.last=null;snap=null}
+  function lobby(){S.phase='lobby';S.scores=[0,0];S.beat=null;S.paused=0;S.deadline=0;S.active=null;S.fm=null;S.miss=null;S.redo=-1;S.last=null;snap=null}
   function fmStart(){
     var free=Q.FAST.map(function(_,i){return i}).filter(function(i){return S.usedF.indexOf(i)<0});
     if(free.length<5){S.usedF=[];free=Q.FAST.map(function(_,i){return i})}
@@ -107,7 +112,7 @@ function Engine(Q,opt){opt=opt||{};
     act:function(id,m){var p=P(id);if(!p)return;
       if(m.k==='start'&&S.phase==='lobby'&&team(0).length&&team(1).length){S.round=0;S.scores=[0,0];S.turn=[-1,-1];startRound()}
       else if(m.k==='team'&&S.phase==='lobby')p.team=m.v?1:0;
-      else if(m.k==='buzz'&&S.phase==='faceoff'&&!S.beat&&!S.paused&&S.pair.indexOf(id)>=0){S.fo={team:p.team,first:-1,second:false};S.phase='fo_answer';S.active=id;S.redo=-1;time(T.face);ev('buzz')}
+      else if(m.k==='buzz'&&S.phase==='faceoff'&&!S.beat&&!S.paused&&S.pair.indexOf(id)>=0){S.fo={team:p.team,first:-1,second:false};S.phase='fo_answer';S.active=id;S.redo=-1;S.miss=null;time(T.face);ev('buzz')}
       else if(m.k==='ans')S.phase==='fm_play'?fmAnswer(id,m.v):submit(id,String(m.v||''));
       else if(m.k==='pass')fmAnswer(id,'',true);
       else if(m.k==='choice'&&S.phase==='choice'&&id===S.active&&!S.beat&&!S.paused)choose(m.v);
@@ -128,13 +133,13 @@ function Engine(Q,opt){opt=opt||{};
         return true}
       return false},
     // What phones are allowed to know. Hidden answers never leave the TV.
-    view:function(){var f=S.fm,v={phase:S.phase,players:S.players,scores:S.scores,active:S.active,pair:S.pair,control:S.control,strikes:S.strikes,bank:S.bank,mult:S.mult,round:S.round,redo:S.redo,last:S.last,note:S.note,won:S.won,champ:S.champ,beat:!!S.beat,paused:!!S.paused,left:S.deadline?Math.max(0,S.deadline-(S.paused||now())):0};
+    view:function(){var f=S.fm,v={phase:S.phase,players:S.players,scores:S.scores,active:S.active,pair:S.pair,control:S.control,strikes:S.strikes,bank:S.bank,mult:S.mult,round:S.round,redo:S.redo,last:S.last,miss:S.miss,note:S.note,won:S.won,champ:S.champ,beat:!!S.beat,paused:!!S.paused,left:S.deadline?Math.max(0,S.deadline-(S.paused||now())):0};
       if(S.phase!=='lobby'&&S.phase!=='intro'&&!/^(fm|final|winner)/.test(S.phase)&&q())v.q=q().q;
       if(f){v.fm={ids:f.ids,who:f.who,total:f.total,done:f.ans[f.who].filter(Boolean).length};if(S.phase==='fm_play')v.fm.q=Q.FAST[f.qs[f.at]].q,v.fm.at=f.at}
       return v}
   };
-  function choose(v){if(v==='pass')S.control=1-S.control;S.last=null;S.redo=-1;snap=null;if(allUp())award(S.control);else to.play()}
+  function choose(v){if(v==='pass')S.control=1-S.control;S.last=null;S.miss=null;S.redo=-1;snap=null;if(allUp())award(S.control);else to.play()}
 }
-var api={Engine:Engine,match:match,TEAMS:TEAMS,GOAL:GOAL,T:T};
+var api={Engine:Engine,match:match,close:close,TEAMS:TEAMS,GOAL:GOAL,T:T};
 if(typeof module!=='undefined')module.exports=api;else root.Feud=api;
 })(this);

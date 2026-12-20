@@ -70,7 +70,7 @@ function draw(){
   // footer
   var fk=ph==='lobby'?'':(V.paused?'p':'r')+(quitArm?1:0);if(ft.dataset.k!==fk){ft.dataset.k=fk;ft.innerHTML=ph==='lobby'?'':'<button class="ghost" id="pz">'+(V.paused?'Resume':'Pause')+'</button><button class="ghost" id="qt">'+(quitArm?'Tap again to end':'End game')+'</button>';
     on('pz',function(){send({k:'pause',id:my[0].id})});on('qt',function(){if(quitArm){quitArm=0;send({k:'quit',id:my[0].id})}else{quitArm=1;setTimeout(function(){quitArm=0;draw()},3000)}draw()})}
-  var redoB=redo?'<button class="ghost" id="rd">That should count. Give them another try</button>':'';
+  var redoB=redo?(V.miss&&!V.last?'<p>'+esc(V.miss.name)+' said "'+esc(V.miss.text)+'"</p>':'')+'<button class="ghost" id="rd">Looks like a typo? Give them another try</button>':'';
   function rd(){on('rd',function(){this.disabled=true;send({k:'redo',id:redo.id})})}
   if(V.paused){set(k,'<h1>Paused</h1><p class="soft">Press Resume when everyone is ready.</p>');return}
   if(ph==='lobby'){var ok=V.players.some(function(p){return p.team===0})&&V.players.some(function(p){return p.team===1});
@@ -81,7 +81,7 @@ function draw(){
   if(ph==='faceoff'){var pr=my.filter(function(p){return V.pair.indexOf(p.id)>=0});
     if(pr.length&&!V.beat){set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2>'+pr.map(function(p){return '<button class="buzz" data-b="'+p.id+'"'+(pr.length>1?' style="max-width:38vw;font-size:30px"':'')+'>'+(me.length>1?esc(p.name):'BUZZ')+'</button>'}).join(''),function(){buzzphone();
       [].forEach.call(M.querySelectorAll('[data-b]'),function(b){function g(e){e.preventDefault();if(b.disabled)return;b.disabled=true;send({k:'buzz',id:b.dataset.b})}b.addEventListener('pointerdown',g);b.onclick=g})});return}
-    set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>');return}
+    set(k+V.pair.join()+(redo?1:0),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>'+redoB,rd);return}
   if(act&&!V.beat){
     if(/fo_answer|play|steal/.test(ph)&&ph!=='fm_play'){set(k+V.strikes+V.left%1,form(act,V.q,ph==='steal'?'<p>Talk it over with your team. One guess to steal!</p>':'<p class="soft">'+(ph==='play'?'It\'s fine to ask your team for help.':'Quick, what\'s your answer?')+'</p>')+redoB,function(){wire(act);rd()});note(act);return}
     if(ph==='choice'){set(k,shareName(act)+'<h1>You won the buzzer!</h1><p>Play this question, or make the other team play it?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>',function(){buzzphone();on('pl',function(){send({k:'choice',id:act.id,v:'play'})});on('ps',function(){send({k:'choice',id:act.id,v:'pass'})})});return}
