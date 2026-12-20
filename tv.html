@@ -44,7 +44,7 @@ function fit(){var u=Math.min(innerWidth/100,innerHeight/56.25);$('wrap').style.
 // scene
 (function(){var s='<defs><linearGradient id="k" x2="0" y2="1"><stop stop-color="#071326"/><stop offset=".7" stop-color="#1c4460"/><stop offset="1" stop-color="#4d7486"/></linearGradient><radialGradient id="w"><stop stop-color="#ffcf6b" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#k)"/>',i,r=7;function R(){r=(r*16807)%2147483647;return r/2147483647}
 for(i=0;i<90;i++)s+='<circle cx="'+R()*1600+'" cy="'+R()*480+'" r="'+(R()*1.5+.5)+'" fill="#fff" opacity="'+(R()*.6+.2)+'"/>';
-s+='<circle cx="1130" cy="62" r="30" fill="#fff3d6"/>';
+s+='<circle cx="1535" cy="215" r="32" fill="#fff3d6"/>';
 function tree(x,y,h,c,n){var o='';for(var j=0;j<4;j++){var w=h*(.14+.09*j),t=y-h+h*.2*j;o+='<path d="M'+x+' '+t+'L'+(x+w)+' '+(t+h*.36)+'L'+(x-w)+' '+(t+h*.36)+'Z" fill="'+c+'"/>';if(n)o+='<path d="M'+x+' '+t+'L'+(x+w*.42)+' '+(t+h*.15)+'L'+x+' '+(t+h*.11)+'L'+(x-w*.42)+' '+(t+h*.15)+'Z" fill="#e8f1f4"/>'}return o}
 s+='<path d="M0 640Q300 540 640 620T1250 590T1600 620V900H0Z" fill="#355a6d"/>';for(i=0;i<26;i++)s+=tree(i*64+R()*30,690+R()*20,130+R()*90,'#17394a');
 s+='<path d="M0 720Q420 650 860 710T1600 690V900H0Z" fill="#c8dbe4"/>';
