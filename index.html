@@ -66,12 +66,10 @@ function draw(){
     set('name'+adding,'<h1>'+(adding?'Who else is using this phone?':'Miller Christmas Feud')+'</h1><input id="n" maxlength="12" placeholder="First name" autocomplete="off" aria-label="First name"><p>Pick a team</p><div class="row"><button class="t0" id="a">Naughty</button><button class="t1" id="b">Nice</button></div>'+(adding?'<button class="ghost" id="x">Never mind</button>':''),function(){
       function g(t){return function(){if($('n').value.trim())join($('n').value,t);else $('n').focus()}}on('a',g(0));on('b',g(1));on('x',function(){adding=false;key='';draw()})});return}
   hd.hidden=false;$('hs').textContent='Naughty '+V.scores[0]+'  |  Nice '+V.scores[1];$('hn').textContent=my.map(function(p){return p.name}).join(' + ');
-  var ph=V.phase,act=my.filter(function(p){return p.id===V.active})[0],k=ph+V.round+(V.active||'')+V.beat+V.paused,redo=V.redo>=0&&my.filter(function(p){return p.team===V.redo})[0];
+  var ph=V.phase,act=my.filter(function(p){return p.id===V.active})[0],k=ph+V.round+(V.active||'')+V.beat+V.paused;
   // footer
   var fk=ph==='lobby'?'':(V.paused?'p':'r')+(quitArm?1:0);if(ft.dataset.k!==fk){ft.dataset.k=fk;ft.innerHTML=ph==='lobby'?'':'<button class="ghost" id="pz">'+(V.paused?'Resume':'Pause')+'</button><button class="ghost" id="qt">'+(quitArm?'Tap again to end':'End game')+'</button>';
     on('pz',function(){send({k:'pause',id:my[0].id})});on('qt',function(){if(quitArm){quitArm=0;send({k:'quit',id:my[0].id})}else{quitArm=1;setTimeout(function(){quitArm=0;draw()},3000)}draw()})}
-  var redoB=redo?(V.miss&&!V.last?'<p>'+esc(V.miss.name)+' said "'+esc(V.miss.text)+'"</p>':'')+'<button class="ghost" id="rd">Looks like a typo? Give them another try</button>':'';
-  function rd(){on('rd',function(){this.disabled=true;send({k:'redo',id:redo.id})})}
   if(V.paused){set(k,'<h1>Paused</h1><p class="soft">Press Resume when everyone is ready.</p>');return}
   if(ph==='lobby'){var ok=V.players.some(function(p){return p.team===0})&&V.players.some(function(p){return p.team===1});
     set(k+JSON.stringify(V.players),'<h1>You\'re in!</h1>'+my.map(function(p){return '<div class="row" style="align-items:center"><b class="who">'+esc(p.name)+'</b><button class="t0 '+(p.team?'off':'sel')+'" data-p="'+p.id+'" data-v="0">Naughty</button><button class="t1 '+(p.team?'sel':'off')+'" data-p="'+p.id+'" data-v="1">Nice</button></div>'}).join('')+
@@ -81,16 +79,17 @@ function draw(){
   if(ph==='faceoff'){var pr=my.filter(function(p){return V.pair.indexOf(p.id)>=0});
     if(pr.length&&!V.beat){set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2>'+pr.map(function(p){return '<button class="buzz" data-b="'+p.id+'"'+(pr.length>1?' style="max-width:38vw;font-size:30px"':'')+'>'+(me.length>1?esc(p.name):'BUZZ')+'</button>'}).join(''),function(){buzzphone();
       [].forEach.call(M.querySelectorAll('[data-b]'),function(b){function g(e){e.preventDefault();if(b.disabled)return;b.disabled=true;send({k:'buzz',id:b.dataset.b})}b.addEventListener('pointerdown',g);b.onclick=g})});return}
-    set(k+V.pair.join()+(redo?1:0),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>'+redoB,rd);return}
+    set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>');return}
   if(act&&!V.beat){
-    if(/fo_answer|play|steal/.test(ph)&&ph!=='fm_play'){set(k+V.strikes+V.left%1,form(act,V.q,ph==='steal'?'<p>Talk it over with your team. One guess to steal!</p>':'<p class="soft">'+(ph==='play'?'It\'s fine to ask your team for help.':'Quick, what\'s your answer?')+'</p>')+redoB,function(){wire(act);rd()});note(act);return}
+    if(/fo_answer|play|steal/.test(ph)&&ph!=='fm_play'){set(k+V.strikes+V.left%1,form(act,V.q,ph==='steal'?'<p>Talk it over with your team. One guess to steal!</p>':'<p class="soft">'+(ph==='play'?'It\'s fine to ask your team for help.':'Quick, what\'s your answer?')+'</p>'),function(){wire(act)});note(act);return}
     if(ph==='choice'){set(k,shareName(act)+'<h1>You won the buzzer!</h1><p>Play this question, or make the other team play it?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>',function(){buzzphone();on('pl',function(){send({k:'choice',id:act.id,v:'play'})});on('ps',function(){send({k:'choice',id:act.id,v:'pass'})})});return}
     if(ph==='fm_ready'){set(k+V.fm.who,shareName(act)+'<h1>Fast Money</h1><p>5 quick questions. Keep your answers secret from the next player.</p>'+(V.fm.who?'<p>If an answer is taken, you\'ll need a different one.</p>':'')+'<button id="rr">I\'m ready</button>',function(){buzzphone();on('rr',function(){send({k:'ready',id:act.id})})});return}
     if(ph==='fm_play'){set(k+V.fm.at+'-'+V.fm.done,form(act,V.fm.q,'<button id="sk" class="ghost">Skip for now</button>'),function(){wire(act);on('sk',function(){send({k:'pass',id:act.id})})});note(act);return}}
   if(ph==='roundend'||ph==='winner'||ph==='final'){var t=ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?TEAMS[V.champ]+' wins the game!':V.fm.total+' points!';
-    set(k,'<h1>'+t+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?'Play Fast Money':'Back to the start')+'</button>',function(){on('nx',function(){this.disabled=true;send({k:'next',id:my[0].id})})});return}
+    var fx=ph==='roundend'&&V.misses&&V.misses.length;
+    set(k+(V.won?V.won.team:''),'<h1>'+t+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?'Play Fast Money':'Back to the start')+'</button>'+(fx?'<p>Turned down this round: '+V.misses.map(function(x){return '"'+esc(x.text)+'"'}).join(', ')+'</p><button class="ghost" id="fl">Bad call? Give the round to '+TEAMS[1-V.won.team]+'</button>':''),function(){on('fl',function(){this.disabled=true;send({k:'flip',id:my[0].id})});on('nx',function(){this.disabled=true;send({k:'next',id:my[0].id})})});return}
   var a=P(V.active),txt=V.last?'<h1>'+esc(V.last.name)+': "'+esc(V.last.text)+'"</h1>'+(V.last.hit>=0?'<p>It\'s on the board!</p>':'<p>Not on the board.</p>'):ph==='fm_play'||ph==='fm_ready'?'<h1>Fast Money</h1><p>'+esc(a?a.name:'')+' is up. No shouting answers!</p>':a?(V.q?'<h2>'+esc(V.q)+'</h2>':'')+'<p class="who">'+esc(a.name)+(ph==='choice'?' is choosing: play or pass':'\'s turn')+'</p>':'<h1>Watch the TV</h1>';
-  set(k+JSON.stringify(V.last)+(redo?1:0),txt+redoB,rd)}
+  set(k+JSON.stringify(V.last),txt)}
 function note(p){if(V.note&&V.note.to===p.id&&V.note.n!==noteN){noteN=V.note.n;if($('nt'))$('nt').textContent=V.note.text}}
 setInterval(function(){var b=$('tb');if(b)b.style.width=(end?Math.max(0,Math.min(100,(end-Date.now())/total*100)):100)+'%';
   if(net&&V&&Date.now()-last>9000){V=null;key='';draw()}if(net&&!V&&up)net.send('hi',{})},500);
