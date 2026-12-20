@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Miller Christmas Feud</title><meta name="theme-color" content="#0d2b2a"><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2l10 12h-5l6 8H5l6-8H6z' fill='%23287a55'/><rect x='14' y='22' width='4' height='7' fill='%238a5a34'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font:600 22px/1.3 "Barlow Condensed",Arial,sans-serif;color:#fff6e3;background:#0d2b2a linear-gradient(#0a1d33,#12413a) fixed;display:flex;flex-direction:column;min-height:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;text-wrap:balance}
+h1{font-size:40px}h2{font-size:34px}
+header{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;background:#0006;font-size:20px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:20px 18px;max-width:560px;width:100%;margin:0 auto;text-align:center}
+button,input{font:inherit;border:0;border-radius:14px;min-height:60px;width:100%;padding:10px 16px}
+input{background:#fff6e3;color:#1c1a17;font-size:28px;text-align:center}
+button{background:#f2b632;color:#2a1a05;font-size:26px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45}.ghost{background:#ffffff1c;color:#fff6e3;font-size:22px;min-height:52px}
+.t0{background:#b3242b;color:#fff}.t1{background:#1f7a4d;color:#fff}.row{display:flex;gap:12px}.row>*{flex:1}
+.sel{box-shadow:0 0 0 5px #fff6e3}.off{opacity:.55}
+.buzz{aspect-ratio:1;max-width:min(78vw,46vh);margin:0 auto;border-radius:50%;font:400 54px "Lilita One",Impact,sans-serif;background:#c9272f;color:#fff;box-shadow:0 12px 0 #7a1218,0 0 0 12px #ffffff22}
+.buzz:active{transform:translateY(8px);box-shadow:0 4px 0 #7a1218,0 0 0 12px #ffffff22}
+.bar{height:12px;border-radius:6px;background:#0007;overflow:hidden}.bar i{display:block;height:100%;background:#f2b632;width:100%}
+.note{color:#ffd56b;min-height:1.3em}.who{font-size:26px}.soft{opacity:.85}
+ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}li{padding:6px 14px;border-radius:20px}
+footer{padding:10px 18px 16px;display:flex;gap:10px;max-width:560px;width:100%;margin:0 auto}
+</style></head><body>
+<header id="hd" hidden><span id="hs"></span><span id="hn"></span></header><main id="m"></main><footer id="ft"></footer>
+<script src="net.js"></script><script>
+(function(){
+var TEAMS=['Naughty','Nice'],$=function(i){return document.getElementById(i)},M=$('m');
+var mem={};function get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}function put(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+var code=((location.search.match(/[?&]r=([A-Za-z]{4})/)||[])[1]||'').toUpperCase(),me=[],net,V=null,up=false,q=[],key='',last=0,end=0,total=1,noteN=-1,quitArm=0,adding=false;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function save(){put('feud-'+code,JSON.stringify(me))}
+function send(p){p.a=uid();p.n=0;q.push(p);net.send('act',p)}
+setInterval(function(){if(!net)return;q=q.filter(function(p){return ++p.n<8});q.forEach(function(p){if(p.n>1)net.send('act',p)})},700);
+function connect(c){code=c;try{me=JSON.parse(get('feud-'+c)||'[]')}catch(e){me=[]}
+  try{history.replaceState(null,'','?r='+c)}catch(e){}
+  net=Net(c,function(e,p){if(e!=='st')return;last=Date.now();q=q.filter(function(x){return p.acks.indexOf(x.a)<0});
+    var nw=V&&V.phase;V=p;if(p.left){end=Date.now()+p.left;if(nw!==p.phase||p.left>total)total=p.left}else end=0;
+    if(p.paused)end=0;draw()},function(u){up=u;if(u){me.forEach(function(x){send({k:'join',id:x.id,name:x.name})});net.send('hi',{})}draw()});
+  draw()}
+function P(id){return V&&V.players.filter(function(p){return p.id===id})[0]}
+function mine(){return me.map(function(x){return P(x.id)}).filter(Boolean)}
+function join(name,t){name=name.trim();if(!name)return;var x={id:uid(),name:name.slice(0,12)};me.push(x);save();adding=false;send({k:'join',id:x.id,name:x.name,t:t});
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(function(){})}catch(e){}key='';draw()}
+function set(k,html,after){if(k===key)return;key=k;M.innerHTML=html;if(after)after()}
+function on(id,f){var b=$(id);if(b)b.onclick=f}
+function buzzphone(){try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+function shareName(p){return me.length>1?'<p class="who">Pass the phone to <b>'+esc(p.name)+'</b></p>':''}
+function form(p,label,extra){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  return shareName(p)+'<h2>'+esc(label)+'</h2><div class="bar"><i id="tb"></i></div><form id="f"><input id="i" maxlength="60" autocomplete="off" autocorrect="on" placeholder="Type your answer" aria-label="Your answer"></form><p class="note" id="nt"></p><button id="go">Send answer</button>'+(SR?'<button id="mic" class="ghost">Say it instead</button>':'')+(extra||'')}
+function wire(p){var i=$('i');function go(){var v=i.value.trim();if(!v)return;send({k:'ans',id:p.id,v:v});i.value='';$('nt').textContent='Sent'}
+  $('f').onsubmit=function(e){e.preventDefault();go()};on('go',go);try{i.focus()}catch(e){}buzzphone();
+  on('mic',function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition,r=new SR();r.lang='en-US';r.interimResults=false;
+    $('nt').textContent='Listening...';r.onresult=function(e){if($('i')){$('i').value=e.results[0][0].transcript;$('nt').textContent='Check it, then press Send'}};
+    r.onerror=function(){if($('nt'))$('nt').textContent="Didn't catch that. Try again or type it."};try{r.start()}catch(e){}})}
+function draw(){
+  var hd=$('hd'),ft=$('ft');
+  if(!net){hd.hidden=true;ft.innerHTML='';set('code','<h1>Miller Christmas Feud</h1><p>Type the 4 letters on the TV</p><form id="cf"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Room code"></form><button id="cg">Join</button><p class="soft"><a href="tv.html" style="color:inherit">This screen is the TV</a></p>',function(){
+    function g(e){if(e)e.preventDefault();var v=$('c').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(v))connect(v)}$('cf').onsubmit=g;on('cg',function(){g()})});return}
+  if(!V||!up){hd.hidden=true;ft.innerHTML='';set('wait'+(V?1:0),'<h2>'+(V?'Reconnecting...':'Looking for the TV...')+'</h2><p class="soft">Room '+esc(code)+'. Make sure the game is open on the TV.</p><button class="ghost" id="oc">Use a different code</button>',function(){on('oc',function(){location.href=location.pathname})});return}
+  var my=mine();
+  if(!my.length||adding){hd.hidden=true;ft.innerHTML='';
+    if(me.length&&!adding){if(!q.length)me.forEach(function(x){send({k:'join',id:x.id,name:x.name})});set('joining','<h2>Joining...</h2>');return}
+    set('name'+adding,'<h1>'+(adding?'Who else is using this phone?':'Miller Christmas Feud')+'</h1><input id="n" maxlength="12" placeholder="First name" autocomplete="off" aria-label="First name"><p>Pick a team</p><div class="row"><button class="t0" id="a">Naughty</button><button class="t1" id="b">Nice</button></div>'+(adding?'<button class="ghost" id="x">Never mind</button>':''),function(){
+      function g(t){return function(){if($('n').value.trim())join($('n').value,t);else $('n').focus()}}on('a',g(0));on('b',g(1));on('x',function(){adding=false;key='';draw()})});return}
+  hd.hidden=false;$('hs').textContent='Naughty '+V.scores[0]+'  |  Nice '+V.scores[1];$('hn').textContent=my.map(function(p){return p.name}).join(' + ');
+  var ph=V.phase,act=my.filter(function(p){return p.id===V.active})[0],k=ph+V.round+(V.active||'')+V.beat+V.paused,redo=V.redo>=0&&my.filter(function(p){return p.team===V.redo})[0];
+  // footer
+  var fk=ph==='lobby'?'':(V.paused?'p':'r')+(quitArm?1:0);if(ft.dataset.k!==fk){ft.dataset.k=fk;ft.innerHTML=ph==='lobby'?'':'<button class="ghost" id="pz">'+(V.paused?'Resume':'Pause')+'</button><button class="ghost" id="qt">'+(quitArm?'Tap again to end':'End game')+'</button>';
+    on('pz',function(){send({k:'pause',id:my[0].id})});on('qt',function(){if(quitArm){quitArm=0;send({k:'quit',id:my[0].id})}else{quitArm=1;setTimeout(function(){quitArm=0;draw()},3000)}draw()})}
+  var redoB=redo?'<button class="ghost" id="rd">That should count. Give them another try</button>':'';
+  function rd(){on('rd',function(){this.disabled=true;send({k:'redo',id:redo.id})})}
+  if(V.paused){set(k,'<h1>Paused</h1><p class="soft">Press Resume when everyone is ready.</p>');return}
+  if(ph==='lobby'){var ok=V.players.some(function(p){return p.team===0})&&V.players.some(function(p){return p.team===1});
+    set(k+JSON.stringify(V.players),'<h1>You\'re in!</h1>'+my.map(function(p){return '<div class="row" style="align-items:center"><b class="who">'+esc(p.name)+'</b><button class="t0 '+(p.team?'off':'sel')+'" data-p="'+p.id+'" data-v="0">Naughty</button><button class="t1 '+(p.team?'sel':'off')+'" data-p="'+p.id+'" data-v="1">Nice</button></div>'}).join('')+
+      '<button class="ghost" id="ad">Add someone sharing this phone</button><p class="soft">'+V.players.length+(V.players.length===1?' player':' players')+' in. When everyone is here:</p><button id="st" '+(ok?'':'disabled')+'>Start the game</button>'+(ok?'':'<p class="soft">Each team needs at least one player.</p>'),function(){
+      [].forEach.call(M.querySelectorAll('[data-p]'),function(b){b.onclick=function(){send({k:'team',id:b.dataset.p,v:+b.dataset.v})}});
+      on('ad',function(){adding=true;key='';draw()});on('st',function(){send({k:'start',id:my[0].id})})});return}
+  if(ph==='faceoff'){var pr=my.filter(function(p){return V.pair.indexOf(p.id)>=0});
+    if(pr.length&&!V.beat){set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2>'+pr.map(function(p){return '<button class="buzz" data-b="'+p.id+'"'+(pr.length>1?' style="max-width:38vw;font-size:30px"':'')+'>'+(me.length>1?esc(p.name):'BUZZ')+'</button>'}).join(''),function(){buzzphone();
+      [].forEach.call(M.querySelectorAll('[data-b]'),function(b){function g(e){e.preventDefault();if(b.disabled)return;b.disabled=true;send({k:'buzz',id:b.dataset.b})}b.addEventListener('pointerdown',g);b.onclick=g})});return}
+    set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>');return}
+  if(act&&!V.beat){
+    if(/fo_answer|play|steal/.test(ph)&&ph!=='fm_play'){set(k+V.strikes+V.left%1,form(act,V.q,ph==='steal'?'<p>Talk it over with your team. One guess to steal!</p>':'<p class="soft">'+(ph==='play'?'It\'s fine to ask your team for help.':'Quick, what\'s your answer?')+'</p>')+redoB,function(){wire(act);rd()});note(act);return}
+    if(ph==='choice'){set(k,shareName(act)+'<h1>You won the buzzer!</h1><p>Play this question, or make the other team play it?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>',function(){buzzphone();on('pl',function(){send({k:'choice',id:act.id,v:'play'})});on('ps',function(){send({k:'choice',id:act.id,v:'pass'})})});return}
+    if(ph==='fm_ready'){set(k+V.fm.who,shareName(act)+'<h1>Fast Money</h1><p>5 quick questions. Keep your answers secret from the next player.</p>'+(V.fm.who?'<p>If an answer is taken, you\'ll need a different one.</p>':'')+'<button id="rr">I\'m ready</button>',function(){buzzphone();on('rr',function(){send({k:'ready',id:act.id})})});return}
+    if(ph==='fm_play'){set(k+V.fm.at+'-'+V.fm.done,form(act,V.fm.q,'<button id="sk" class="ghost">Skip for now</button>'),function(){wire(act);on('sk',function(){send({k:'pass',id:act.id})})});note(act);return}}
+  if(ph==='roundend'||ph==='winner'||ph==='final'){var t=ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?TEAMS[V.champ]+' wins the game!':V.fm.total+' points!';
+    set(k,'<h1>'+t+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?'Play Fast Money':'Back to the start')+'</button>',function(){on('nx',function(){this.disabled=true;send({k:'next',id:my[0].id})})});return}
+  var a=P(V.active),txt=V.last?'<h1>'+esc(V.last.name)+': "'+esc(V.last.text)+'"</h1>'+(V.last.hit>=0?'<p>It\'s on the board!</p>':'<p>Not on the board.</p>'):ph==='fm_play'||ph==='fm_ready'?'<h1>Fast Money</h1><p>'+esc(a?a.name:'')+' is up. No shouting answers!</p>':a?(V.q?'<h2>'+esc(V.q)+'</h2>':'')+'<p class="who">'+esc(a.name)+(ph==='choice'?' is choosing: play or pass':'\'s turn')+'</p>':'<h1>Watch the TV</h1>';
+  set(k+JSON.stringify(V.last)+(redo?1:0),txt+redoB,rd)}
+function note(p){if(V.note&&V.note.to===p.id&&V.note.n!==noteN){noteN=V.note.n;if($('nt'))$('nt').textContent=V.note.text}}
+setInterval(function(){var b=$('tb');if(b)b.style.width=(end?Math.max(0,Math.min(100,(end-Date.now())/total*100)):100)+'%';
+  if(net&&V&&Date.now()-last>9000){V=null;key='';draw()}if(net&&!V&&up)net.send('hi',{})},500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&net){net.wake();net.send('hi',{})}});
+if(code)connect(code);else draw();
+})();
+</script></body></html>
