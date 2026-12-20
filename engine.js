@@ -19,6 +19,7 @@ function match(guess,answers){
 // Misspelled too badly to accept, but close enough to ask the player to check it.
 function close(guess,answers,up){var g=toks(guess).join('');if(g.length<4||/\d/.test(g))return false;
   return answers.some(function(a,i){return !up[i]&&[a[0]].concat(a[2]||[]).some(function(al){var t=toks(al).join(''),n=Math.max(g.length,t.length);return t.length>=4&&lev(g,t)<=Math.max(1,Math.floor(n*.4))})})}
+function live(L){return L.map(function(_,i){return i}).filter(function(i){return !L[i].off})}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 
 var T={buzz:60000,face:25000,choice:25000,play:45000,steal:60000,fm1:75000,fm2:85000};
@@ -35,7 +36,7 @@ function Engine(Q,opt){opt=opt||{};
   function q(){return Q.MAIN[S.qi]}
   function nextUp(t){var m=team(t);if(!m.length)return null;S.turn[t]=(S.turn[t]+1)%m.length;return m[S.turn[t]].id}
   function pickQ(){
-    var xm=S.round%2===0,pool=Q.MAIN.map(function(_,i){return i});
+    var xm=S.round%2===0,pool=live(Q.MAIN);
     function free(f){return pool.filter(function(i){return S.used.indexOf(i)<0&&(!f||!!Q.MAIN[i].x===xm)})}
     var c=free(true);if(!c.length)c=free(false);if(!c.length){S.used=[];c=pool}
     S.qi=shuffle(c)[0];S.used.push(S.qi)}
@@ -94,8 +95,8 @@ function Engine(Q,opt){opt=opt||{};
     if(S.phase==='final')lobby()}
   function lobby(){S.phase='lobby';S.scores=[0,0];S.beat=null;S.paused=0;S.deadline=0;S.active=null;S.fm=null;S.last=null;S.snap=null}
   function fmStart(){
-    var free=Q.FAST.map(function(_,i){return i}).filter(function(i){return S.usedF.indexOf(i)<0});
-    if(free.length<5){S.usedF=[];free=Q.FAST.map(function(_,i){return i})}
+    var free=live(Q.FAST).filter(function(i){return S.usedF.indexOf(i)<0});
+    if(free.length<5){S.usedF=[];free=live(Q.FAST)}
     var qs=shuffle(free).slice(0,5);S.usedF=S.usedF.concat(qs);
     var m=team(S.champ),a=nextUp(S.champ),b=m.length>1?nextUp(S.champ):a;
     S.fm={qs:qs,ids:[a,b],who:0,at:0,ans:[[null,null,null,null,null],[null,null,null,null,null]],step:-1,total:0};

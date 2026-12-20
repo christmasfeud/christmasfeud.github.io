@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Miller Christmas Feud</title><meta name="theme-color" content="#0d2b2a"><meta name="robots" content="noindex">
+<title>Christmas Family Feud</title><meta name="theme-color" content="#0d2b2a"><meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2l10 12h-5l6 8H5l6-8H6z' fill='%23287a55'/><rect x='14' y='22' width='4' height='7' fill='%238a5a34'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +25,7 @@ ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content
 footer{padding:10px 18px 16px;display:flex;gap:10px;max-width:560px;width:100%;margin:0 auto}
 </style></head><body>
 <header id="hd" hidden><span id="hs"></span><span id="hn"></span></header><main id="m"></main><footer id="ft"></footer>
-<script src="net.js"></script><script>
+<script src="net.js?v=2"></script><script>
 (function(){
 var TEAMS=['Naughty','Nice'],$=function(i){return document.getElementById(i)},M=$('m');
 var mem={};function get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}function put(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
@@ -58,13 +58,13 @@ function wire(p){var i=$('i');function go(){var v=i.value.trim();if(!v)return;se
     r.onerror=function(){if($('nt'))$('nt').textContent="Didn't catch that. Try again or type it."};try{r.start()}catch(e){}})}
 function draw(){
   var hd=$('hd'),ft=$('ft');
-  if(!net){hd.hidden=true;ft.innerHTML='';set('code','<h1>Miller Christmas Feud</h1><p>Type the 4 letters on the TV</p><form id="cf"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Room code"></form><button id="cg">Join</button><p class="soft"><a href="tv.html" style="color:inherit">This screen is the TV</a></p>',function(){
+  if(!net){hd.hidden=true;ft.innerHTML='';set('code','<h1>Christmas Family Feud</h1><p>Type the 4 letters on the TV</p><form id="cf"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Room code"></form><button id="cg">Join</button><p class="soft"><a href="tv.html" style="color:inherit">This screen is the TV</a></p>',function(){
     function g(e){if(e)e.preventDefault();var v=$('c').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(v))connect(v)}$('cf').onsubmit=g;on('cg',function(){g()})});return}
   if(!V||!up){hd.hidden=true;ft.innerHTML='';set('wait'+(V?1:0),'<h2>'+(V?'Reconnecting...':'Looking for the TV...')+'</h2><p class="soft">Room '+esc(code)+'. Make sure the game is open on the TV.</p><button class="ghost" id="oc">Use a different code</button>',function(){on('oc',function(){location.href=location.pathname})});return}
   var my=mine();
   if(!my.length||adding){hd.hidden=true;ft.innerHTML='';
     if(me.length&&!adding){if(!q.length)me.forEach(function(x){send({k:'join',id:x.id,name:x.name})});set('joining','<h2>Joining...</h2>');return}
-    set('name'+adding,'<h1>'+(adding?'Who else is using this phone?':'Miller Christmas Feud')+'</h1><input id="n" maxlength="12" placeholder="First name" autocomplete="off" aria-label="First name"><p>Pick a team</p><div class="row"><button class="t0" id="a">Naughty</button><button class="t1" id="b">Nice</button></div>'+(adding?'<button class="ghost" id="x">Never mind</button>':''),function(){
+    set('name'+adding,'<h1>'+(adding?'Who else is using this phone?':'Christmas Family Feud')+'</h1><input id="n" maxlength="12" placeholder="First name" autocomplete="off" aria-label="First name"><p>Pick a team</p><div class="row"><button class="t0" id="a">Naughty</button><button class="t1" id="b">Nice</button></div>'+(adding?'<button class="ghost" id="x">Never mind</button>':''),function(){
       function g(t){return function(){if($('n').value.trim())join($('n').value,t);else $('n').focus()}}on('a',g(0));on('b',g(1));on('x',function(){adding=false;key='';draw()})});return}
   hd.hidden=false;$('hs').textContent='Naughty '+V.scores[0]+'  |  Nice '+V.scores[1];$('hn').textContent=my.map(function(p){return p.name}).join(' + ');
   var H=my.filter(function(p){return p.id===V.host})[0];M.className=H&&V.phase!=='lobby'?'hst':'';var ph=V.phase,act=my.filter(function(p){return p.id===V.active})[0],k=ph+V.round+(V.active||'')+V.beat+V.paused;
@@ -82,7 +82,7 @@ function draw(){
     if(pr.length&&!V.beat){set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2>'+pr.map(function(p){return '<button class="buzz" data-b="'+p.id+'"'+(pr.length>1?' style="max-width:38vw;font-size:30px"':'')+'>'+(me.length>1?esc(p.name):'BUZZ')+'</button>'}).join(''),function(){buzzphone();
       [].forEach.call(M.querySelectorAll('[data-b]'),function(b){function g(e){e.preventDefault();if(b.disabled)return;b.disabled=true;send({k:'buzz',id:b.dataset.b})}b.addEventListener('pointerdown',g);b.onclick=g})});return}
     set(k+V.pair.join(),'<h2>'+esc(V.q)+'</h2><p class="who">'+V.pair.map(function(i){return esc((P(i)||{}).name||'')}).join(' vs. ')+' at the buzzer</p>');return}
-  if(V.host){var ha=P(V.active);set(k+JSON.stringify(V.last),act&&!V.beat?shareName(act)+'<h1>Your turn!</h1><p class="who">Say your answer out loud.</p>':'<h1>'+(ha?esc(ha.name)+'\'s turn':'Watch the TV')+'</h1><p class="soft">Your buzzer shows up here when you\'re at the podium.</p>',act&&!V.beat?buzzphone:null);return}
+  if(V.host){var ha=P(V.active);set(k+JSON.stringify(V.last),act&&!V.beat?shareName(act)+'<h1>Your turn!</h1><p class="who">Look up and tell <b>'+esc((P(V.host)||{}).name||'the host')+'</b> your answer.</p><p class="soft">Your phone isn\'t listening.</p>':'<h1>'+(ha?esc(ha.name)+'\'s turn':'Watch the TV')+'</h1><p class="soft">Your buzzer shows up here when you\'re at the podium.</p>',act&&!V.beat?buzzphone:null);return}
   if(act&&!V.beat){
     if(/fo_answer|play|steal/.test(ph)&&ph!=='fm_play'){set(k+V.strikes+V.left%1,form(act,V.q,ph==='steal'?'<p>Talk it over with your team. One guess to steal!</p>':'<p class="soft">'+(ph==='play'?'It\'s fine to ask your team for help.':'Quick, what\'s your answer?')+'</p>'),function(){wire(act)});note(act);return}
     if(ph==='choice'){set(k,shareName(act)+'<h1>You won the buzzer!</h1><p>Play this question, or make the other team play it?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>',function(){buzzphone();on('pl',function(){send({k:'choice',id:act.id,v:'play'})});on('ps',function(){send({k:'choice',id:act.id,v:'pass'})})});return}
