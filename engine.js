@@ -89,6 +89,7 @@ function Engine(Q,opt){opt=opt||{};
     var o={};KEEP.forEach(function(k){o[k]=S[k]});S.snap=JSON.stringify(o);settle(P(S.active),i,'')}
   function undo(){if(!S.snap||S.paused||!/^(fo_answer|play|steal|choice|faceoff|roundend)$/.test(S.phase))return;
     var o=JSON.parse(S.snap);KEEP.forEach(function(k){S[k]=o[k]});S.snap=null;S.beat=null;S.last=null;S.deadline=0}
+  function canSwap(){if(S.beat||S.paused)return false;if(S.phase==='fm_play')return S.fm.who===0&&!S.fm.ans[0][S.fm.at];return /^(faceoff|fo_answer|choice|play)$/.test(S.phase)&&!S.bank&&!S.strikes&&!S.revealed.some(Boolean)}
   function next(){
     if(S.phase==='roundend'){S.round++;if(S.round>=MULT.length&&S.scores[0]!==S.scores[1]){S.phase='winner';S.champ=S.scores[0]>S.scores[1]?0:1;ev('gamewin')}else startRound();return}
     if(S.phase==='winner'){fmStart();return}
@@ -122,6 +123,7 @@ function Engine(Q,opt){opt=opt||{};
       if(m.k==='host'&&S.phase==='lobby'){if(H){S.host=null;p.team=team(0).length<=team(1).length?0:1}else{var old=P(S.host);S.host=id;p.team=-1;if(old)old.team=team(0).length<=team(1).length?0:1}}
       else if(H&&m.k==='rule')rule(m.v);
       else if(H&&m.k==='undo')undo();
+      else if(H&&m.k==='swap'&&canSwap()){if(/^fm/.test(S.phase)){var f=S.fm,fr=live(Q.FAST).filter(function(i){return S.usedF.indexOf(i)<0&&f.qs.indexOf(i)<0});if(!fr.length)fr=live(Q.FAST).filter(function(i){return f.qs.indexOf(i)<0});var n=shuffle(fr)[0];f.qs[f.at]=n;S.usedF.push(n)}else{pickQ();S.revealed=q().a.map(function(){return false});S.fo=null;S.control=-1;S.active=null;S.last=null;S.misses=[];S.snap=null;S.beat=null;S.phase='faceoff';ev('read',{q:q().q})}}
       else if(H&&m.k==='skip'&&S.phase==='faceoff'&&!S.beat&&!S.paused)to.faceoff();
       else if(H&&m.k==='buzzfor'&&S.phase==='faceoff')this.act(m.v,{k:'buzz'});
       else if(H&&(m.k==='choice'||m.k==='ready'||m.k==='pass')&&S.active&&S.active!==id)this.act(S.active,{k:m.k,v:m.v},true);
@@ -149,7 +151,7 @@ function Engine(Q,opt){opt=opt||{};
         return true}
       return false},
     // What phones are allowed to know. Hidden answers never leave the TV.
-    view:function(){var f=S.fm,v={phase:S.phase,players:S.players,scores:S.scores,active:S.active,pair:S.pair,control:S.control,strikes:S.strikes,bank:S.bank,mult:S.mult,round:S.round,last:S.last,misses:S.phase==='roundend'?S.misses:null,note:S.note,host:S.host||null,undo:!!S.snap,won:S.won,champ:S.champ,beat:!!S.beat,paused:!!S.paused,left:S.deadline?Math.max(0,S.deadline-(S.paused||now())):0};
+    view:function(){var f=S.fm,v={phase:S.phase,players:S.players,scores:S.scores,active:S.active,pair:S.pair,control:S.control,strikes:S.strikes,bank:S.bank,mult:S.mult,round:S.round,last:S.last,misses:S.phase==='roundend'?S.misses:null,note:S.note,host:S.host||null,undo:!!S.snap,swap:canSwap(),won:S.won,champ:S.champ,beat:!!S.beat,paused:!!S.paused,left:S.deadline?Math.max(0,S.deadline-(S.paused||now())):0};
       if(S.phase!=='lobby'&&S.phase!=='intro'&&!/^(fm|final|winner)/.test(S.phase)&&q())v.q=q().q;
       if(f){v.fm={ids:f.ids,who:f.who,total:f.total,done:f.ans[f.who].filter(Boolean).length};if(S.phase==='fm_play')v.fm.q=Q.FAST[f.qs[f.at]].q,v.fm.at=f.at}
       // The host's phone gets the answers. Player phones ignore this part.
