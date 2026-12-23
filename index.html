@@ -22,14 +22,14 @@ button:disabled{opacity:.45}.ghost{background:#ffffff1c;color:#fff6e3;font-size:
 .bar{height:12px;border-radius:6px;background:#0007;overflow:hidden}.bar i{display:block;height:100%;background:#f2b632;width:100%}
 .note{color:#ffd56b;min-height:1.3em}.who{font-size:26px}.soft{opacity:.85}
 ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}li{padding:6px 14px;border-radius:20px}
-footer:empty{display:none}footer{position:sticky;bottom:0;background:#0b2422;z-index:2;padding:10px 18px 14px;display:flex;gap:10px;max-width:none;width:100%;margin:0 auto}
+footer:empty{display:none}footer button{white-space:nowrap;font-size:20px;padding:10px 6px}footer{position:sticky;bottom:0;background:#0b2422;z-index:2;padding:10px 18px 14px;display:flex;gap:10px;max-width:none;width:100%;margin:0 auto}
 </style></head><body>
 <header id="hd" hidden><span id="hs"></span><span id="hn"></span></header><main id="m"></main><footer id="ft"></footer>
 <script src="net.js?v=2"></script><script>
 (function(){
 var TEAMS=['Naughty','Nice'],$=function(i){return document.getElementById(i)},M=$('m');
 var mem={};function get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}function put(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
-var code=((location.search.match(/[?&]r=([A-Za-z]{4})/)||[])[1]||'').toUpperCase(),me=[],net,V=null,up=false,q=[],key='',last=0,end=0,total=1,noteN=-1,quitArm=0,adding=false;
+var code=((location.search.match(/[?&]r=([A-Za-z]{4})/)||[])[1]||'').toUpperCase(),me=[],net,V=null,up=false,q=[],key='',last=0,end=0,total=1,noteN=-1,quitArm=0,endArm=0,adding=false;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function uid(){return Math.random().toString(36).slice(2,10)}
 function save(){put('feud-'+code,JSON.stringify(me))}
@@ -69,8 +69,8 @@ function draw(){
   hd.hidden=false;$('hs').textContent='Naughty '+V.scores[0]+'  |  Nice '+V.scores[1];$('hn').textContent=my.map(function(p){return p.name}).join(' + ');
   var H=my.filter(function(p){return p.id===V.host})[0];M.className=H&&V.phase!=='lobby'?'hst':'';var ph=V.phase,act=my.filter(function(p){return p.id===V.active})[0],k=ph+V.round+(V.active||'')+V.beat+V.paused;
   // footer
-  var nof=ph==='lobby'||(V.host&&!H),fk=nof?'':(V.paused?'p':'r')+(quitArm?1:0);if(ft.dataset.k!==fk){ft.dataset.k=fk;ft.innerHTML=nof?'':'<button class="ghost" id="pz">'+(V.paused?'Resume':'Pause')+'</button><button class="ghost" id="qt">'+(quitArm?'Tap again to start over':'New game')+'</button>';
-    on('pz',function(){send({k:'pause',id:(H||my[0]).id})});on('qt',function(){if(quitArm){quitArm=0;send({k:'quit',id:(H||my[0]).id})}else{quitArm=1;setTimeout(function(){quitArm=0;draw()},3000)}draw()})}
+  var nof=ph==='lobby'||(V.host&&!H),canEnd=/^(intro|faceoff|fo_answer|choice|play|steal|roundend)$/.test(ph),fk=nof?'':(V.paused?'p':'r')+(quitArm?1:0)+(endArm?1:0)+canEnd;if(ft.dataset.k!==fk){ft.dataset.k=fk;ft.innerHTML=nof?'':'<button class="ghost" id="pz">'+(V.paused?'Resume':'Pause')+'</button><button class="ghost" id="qt">'+(quitArm?'Tap again to start over':'New game')+'</button'+(canEnd?'><button class="ghost" id="eg">'+(endArm?'Tap again to end':'End game')+'</button':'')+'>';
+    on('pz',function(){send({k:'pause',id:(H||my[0]).id})});on('eg',function(){if(endArm){endArm=0;send({k:'end',id:(H||my[0]).id})}else{endArm=1;setTimeout(function(){endArm=0;draw()},3000)}draw()});on('qt',function(){if(quitArm){quitArm=0;send({k:'quit',id:(H||my[0]).id})}else{quitArm=1;setTimeout(function(){quitArm=0;draw()},3000)}draw()})}
   if(V.paused){set(k,'<h1>Paused</h1><p class="soft">'+(nof?'The host will resume.':'Press Resume when everyone is ready.')+'</p>');return}
   if(ph==='lobby'){var ok=V.players.some(function(p){return p.team===0})&&V.players.some(function(p){return p.team===1});
     set(k+JSON.stringify(V.players),'<h1>You\'re in!</h1>'+my.map(function(p){if(p.id===V.host)return '<p class="who"><b>'+esc(p.name)+'</b> is the host</p>';return '<div class="row" style="align-items:center"><b class="who">'+esc(p.name)+'</b><button class="t0 '+(p.team?'off':'sel')+'" data-p="'+p.id+'" data-v="0">Naughty</button><button class="t1 '+(p.team?'sel':'off')+'" data-p="'+p.id+'" data-v="1">Nice</button></div>'}).join('')+
@@ -88,9 +88,9 @@ function draw(){
     if(ph==='choice'){set(k,shareName(act)+'<h1>You won the buzzer!</h1><p>Play this question, or make the other team play it?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>',function(){buzzphone();on('pl',function(){send({k:'choice',id:act.id,v:'play'})});on('ps',function(){send({k:'choice',id:act.id,v:'pass'})})});return}
     if(ph==='fm_ready'){set(k+V.fm.who,shareName(act)+'<h1>Fast Money</h1><p>5 quick questions. Keep your answers secret from the next player.</p>'+(V.fm.who?'<p>If an answer is taken, you\'ll need a different one.</p>':'')+'<button id="rr">I\'m ready</button>',function(){buzzphone();on('rr',function(){send({k:'ready',id:act.id})})});return}
     if(ph==='fm_play'){set(k+V.fm.at+'-'+V.fm.done,form(act,V.fm.q,'<button id="sk" class="ghost">Skip for now</button>'),function(){wire(act);on('sk',function(){send({k:'pass',id:act.id})})});note(act);return}}
-  if(ph==='roundend'||ph==='winner'||ph==='final'){var t=ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?TEAMS[V.champ]+' wins the game!':V.fm.total+' points!';
+  if(ph==='roundend'||ph==='winner'||ph==='final'){var t=ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?(V.champ<0?'It\'s a tie!':TEAMS[V.champ]+' wins the game!'):V.fm.total+' points!';
     var fx=ph==='roundend'&&V.misses&&V.misses.length;
-    set(k+(V.won?V.won.team:''),'<h1>'+t+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?'Play Fast Money':'Back to the start')+'</button>'+(fx?'<p>Turned down this round: '+V.misses.map(function(x){return '"'+esc(x.text)+'"'}).join(', ')+'</p><button class="ghost" id="fl">Bad call? Give the round to '+TEAMS[1-V.won.team]+'</button>':''),function(){on('fl',function(){this.disabled=true;send({k:'flip',id:my[0].id})});on('nx',function(){this.disabled=true;send({k:'next',id:my[0].id})})});return}
+    set(k+(V.won?V.won.team:''),'<h1>'+t+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?(V.champ<0?'Back to the start':'Play Fast Money'):'Back to the start')+'</button>'+(ph==='winner'&&V.champ>=0?'<button class="ghost" id="fn">Done, back to the start</button>':'')+(fx?'<p>Turned down this round: '+V.misses.map(function(x){return '"'+esc(x.text)+'"'}).join(', ')+'</p><button class="ghost" id="fl">Bad call? Give the round to '+TEAMS[1-V.won.team]+'</button>':''),function(){on('fl',function(){this.disabled=true;send({k:'flip',id:my[0].id})});on('nx',function(){this.disabled=true;send({k:'next',id:my[0].id})});on('fn',function(){this.disabled=true;send({k:'quit',id:my[0].id})})});return}
   var a=P(V.active),txt=V.last?'<h1>'+esc(V.last.name)+': "'+esc(V.last.text)+'"</h1>'+(V.last.hit>=0?'<p>It\'s on the board!</p>':'<p>Not on the board.</p>'):ph==='fm_play'||ph==='fm_ready'?'<h1>Fast Money</h1><p>'+esc(a?a.name:'')+' is up. No shouting answers!</p>':a?(V.q?'<h2>'+esc(V.q)+'</h2>':'')+'<p class="who">'+esc(a.name)+(ph==='choice'?' is choosing: play or pass':'\'s turn')+'</p>':'<h1>Watch the TV</h1>';
   set(k+JSON.stringify(V.last),txt)}
 function host(hp,ph,k){var h0=hp.id,a=P(V.active),nm=a?esc(a.name):'',sg=k+JSON.stringify([V.swap,V.h,V.last,V.undo,V.fm&&[V.fm.at,V.fm.done,V.fm.who],V.won,V.note&&V.note.n]);
@@ -102,12 +102,12 @@ function host(hp,ph,k){var h0=hp.id,a=P(V.active),nm=a?esc(a.name):'',sg=k+JSON.
   else if(ph==='choice')h='<h1>'+nm+' won the buzzer</h1><p>Play or pass?</p><button id="pl">Play</button><button id="ps" class="ghost">Pass</button>'+un;
   else if(ph==='fm_ready')h='<h1>Fast Money: '+nm+'</h1><p>'+(V.fm.who?'Call them back in. If they repeat an answer, ask for another.':esc((P(V.fm.ids[1])||{}).name||'')+' should leave the room now.')+'</p><button id="rr">Start the clock</button>';
   else if(ph==='fm_play')h='<div class="bar"><i id="tb"></i></div><h2>'+esc(V.fm.q)+'</h2><p class="note">'+(V.fm.who?'Crossed out means already taken.':'Tap the answer '+nm+' gives.')+'</p>'+al(false)+'<div class="row"><button class="miss" id="ms">Not listed</button><button class="ghost" id="sk2">Skip for now</button></div>'+sw;
-  else if(ph==='roundend'||ph==='winner'||ph==='final')h='<h1>'+(ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?TEAMS[V.champ]+' wins the game!':V.fm.total+' points!')+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?'Play Fast Money':'Back to the start')+'</button>'+un;
+  else if(ph==='roundend'||ph==='winner'||ph==='final')h='<h1>'+(ph==='roundend'?TEAMS[V.won.team]+' wins '+V.won.pts:ph==='winner'?(V.champ<0?'It\'s a tie!':TEAMS[V.champ]+' wins the game!'):V.fm.total+' points!')+'</h1><button id="nx">'+(ph==='roundend'?'Next':ph==='winner'?(V.champ<0?'Back to the start':'Play Fast Money'):'Back to the start')+'</button>'+(ph==='winner'&&V.champ>=0?'<button class="ghost" id="fn">Done, back to the start</button>':'')+un;
   else h='<h1>Watch the TV</h1>';
   set(sg,h,function(){function c(i,m){on(i,function(){this.disabled=true;m.id=h0;send(m)})}
     [].forEach.call(M.querySelectorAll('[data-i]'),function(b){b.onclick=function(){[].forEach.call(M.querySelectorAll('button'),function(z){z.disabled=true});send({k:'rule',id:h0,v:+b.dataset.i})}});
     [].forEach.call(M.querySelectorAll('[data-z]'),function(b){b.onclick=function(){send({k:'buzzfor',id:h0,v:b.dataset.z})}});
-    c('ms',{k:'rule',v:-1});c('un',{k:'undo'});c('sk',{k:'skip'});c('sk2',{k:'pass'});c('pl',{k:'choice',v:'play'});c('ps',{k:'choice',v:'pass'});c('rr',{k:'ready'});c('nx',{k:'next'});c('sq',{k:'swap'})})}
+    c('ms',{k:'rule',v:-1});c('un',{k:'undo'});c('sk',{k:'skip'});c('sk2',{k:'pass'});c('pl',{k:'choice',v:'play'});c('ps',{k:'choice',v:'pass'});c('rr',{k:'ready'});c('nx',{k:'next'});c('fn',{k:'quit'});c('sq',{k:'swap'})})}
 function note(p){if(V.note&&V.note.to===p.id&&V.note.n!==noteN){noteN=V.note.n;if($('nt'))$('nt').textContent=V.note.text}}
 setInterval(function(){var b=$('tb');if(b)b.style.width=(end?Math.max(0,Math.min(100,(end-Date.now())/total*100)):100)+'%';
   if(net&&V&&Date.now()-last>9000){V=null;key='';draw()}if(net&&!V&&up)net.send('hi',{})},500);

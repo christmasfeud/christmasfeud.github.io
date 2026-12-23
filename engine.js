@@ -92,7 +92,7 @@ function Engine(Q,opt){opt=opt||{};
   function canSwap(){if(S.beat||S.paused)return false;if(S.phase==='fm_play')return S.fm.who===0&&!S.fm.ans[0][S.fm.at];return /^(faceoff|fo_answer|choice|play)$/.test(S.phase)&&!S.bank&&!S.strikes&&!S.revealed.some(Boolean)}
   function next(){
     if(S.phase==='roundend'){S.round++;if(S.round>=MULT.length&&S.scores[0]!==S.scores[1]){S.phase='winner';S.champ=S.scores[0]>S.scores[1]?0:1;ev('gamewin')}else startRound();return}
-    if(S.phase==='winner'){fmStart();return}
+    if(S.phase==='winner'){if(S.champ<0)lobby();else fmStart();return}
     if(S.phase==='final')lobby()}
   function lobby(){S.phase='lobby';S.scores=[0,0];S.beat=null;S.paused=0;S.deadline=0;S.active=null;S.fm=null;S.last=null;S.snap=null}
   function fmStart(){
@@ -127,7 +127,7 @@ function Engine(Q,opt){opt=opt||{};
       else if(H&&m.k==='skip'&&S.phase==='faceoff'&&!S.beat&&!S.paused)to.faceoff();
       else if(H&&m.k==='buzzfor'&&S.phase==='faceoff')this.act(m.v,{k:'buzz'});
       else if(H&&(m.k==='choice'||m.k==='ready'||m.k==='pass')&&S.active&&S.active!==id)this.act(S.active,{k:m.k,v:m.v},true);
-      else if(S.host&&!H&&/^(ans|pass|ready|next|flip|pause|quit|choice|start)$/.test(m.k)&&!by)return;
+      else if(S.host&&!H&&/^(ans|pass|ready|next|flip|pause|quit|choice|start|end)$/.test(m.k)&&!by)return;
       else if(m.k==='start'&&S.phase==='lobby'&&team(0).length&&team(1).length){S.round=0;S.scores=[0,0];S.turn=[-1,-1];startRound()}
       else if(m.k==='team'&&S.phase==='lobby'){p.team=m.v?1:0;if(H)S.host=null}
       else if(m.k==='buzz'&&S.phase==='faceoff'&&!S.beat&&!S.paused&&S.pair.indexOf(id)>=0){S.fo={team:p.team,first:-1,second:false};S.phase='fo_answer';S.active=id;time(T.face);ev('buzz')}
@@ -139,6 +139,7 @@ function Engine(Q,opt){opt=opt||{};
       else if(m.k==='ready'&&S.phase==='fm_ready'&&id===S.active&&!S.paused){S.phase='fm_play';S.fm.at=0;time(S.host?(S.fm.who?55000:45000):S.fm.who?T.fm2:T.fm1);ev('go')}
       else if(m.k==='pause'&&S.phase!=='lobby'){if(S.paused){var d=now()-S.paused;if(S.deadline)S.deadline+=d;if(S.beat)S.beat.until+=d;S.paused=0}else S.paused=now()}
       else if(m.k==='quit')lobby();
+      else if(m.k==='end'&&/^(intro|faceoff|fo_answer|choice|play|steal|roundend)$/.test(S.phase)){S.beat=null;S.deadline=0;S.active=null;S.last=null;S.paused=0;S.snap=null;S.champ=S.scores[0]===S.scores[1]?-1:S.scores[0]>S.scores[1]?0:1;S.phase='winner';ev(S.champ<0?'gameover':'gamewin')}
       else if(m.k==='kick'&&S.phase==='lobby')S.players=S.players.filter(function(x){return x.id!==m.v});
     },
     tick:function(){if(S.paused)return false;var n=now();
