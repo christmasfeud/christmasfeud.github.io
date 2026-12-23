@@ -113,7 +113,7 @@ function Engine(Q,opt){opt=opt||{};
       f.ans[f.who][f.at]={t:text,i:i,p:i>=0?A[i][1]:0};ev('tap');
     var n=fmOpen();if(n<0)fmDone();else f.at=n}
   function fmStep(){var f=S.fm;f.step++;if(f.step>=10){beat(1500,'final');return}
-    var a=f.ans[f.step<5?0:1][f.step%5];if(a)f.total+=a.p;ev(a&&a.p?'ding':'thud');beat(f.step===4?2600:1700,'fmreveal')}
+    var a=f.ans[f.step<5?0:1][f.step%5];if(a)f.total+=a.p;ev(a&&a.i===0?'top':a&&a.p?'ding':'thud');beat(f.step===4?2600:1700,'fmreveal')}
   return {S:S,match:match,
     join:function(id,name,t){name=String(name||'').trim().slice(0,12)||'Player';var p=P(id);
       if(!p){if(S.players.length>=16)return;if(t!==0&&t!==1)t=team(0).length<=team(1).length?0:1;S.players.push({id:id,name:name,team:t});ev('join')}
