@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>¿Quién sabe del Ecuador?</title><meta name="theme-color" content="#0b2a2b"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;800&family=Paytone+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{min-height:100%}body{min-height:100dvh;font:600 19px/1.35 "Nunito Sans",Arial,sans-serif;color:#fff4dc;background:#0b2a2b;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1,h2,.d{font-family:"Paytone One",Impact,sans-serif;font-weight:400;line-height:1.12;text-wrap:balance}h1{font-size:34px}h2{font-size:25px}
+.en{opacity:.82;font-style:italic}header{display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}header b{flex:1;padding:6px 12px;border-radius:10px;display:flex;justify-content:space-between}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:16px 18px calc(22px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;text-align:center}
+button,input{font:inherit;border:0;border-radius:14px;min-height:58px;width:100%;padding:10px 16px;color:inherit}input{background:#fff4dc;color:#2a1a12;font-size:26px;text-align:center}
+button{background:#ffd23f;color:#2a1a05;font-weight:800;font-size:20px;cursor:pointer}button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.t0{background:#b8202c;color:#fff}.t1{background:#1c7a48;color:#fff}.row{display:flex;gap:12px}.off{opacity:.5}.sel{box-shadow:0 0 0 4px #fff4dc}
+.ghost{background:#ffffff1a;color:#fff4dc}
+.buzz{width:min(76vw,44vh);height:min(76vw,44vh);margin:6px auto 14px;border-radius:50%;font:400 44px "Paytone One",Impact,sans-serif;color:#fff;box-shadow:0 12px 0 #0007,0 0 0 10px #ffd23f}.buzz:active{transform:translateY(8px);box-shadow:0 4px 0 #0007,0 0 0 10px #ffd23f}
+.o{display:flex;align-items:center;gap:14px;text-align:left;background:#fff4dc;color:#2a1a12;min-height:66px;padding:8px 14px}.o span b,.o span i{display:block;line-height:1.2}.o span i{font-weight:600;font-size:17px;opacity:.8}.o em{font:400 24px "Paytone One",Impact,sans-serif;color:#b8202c;width:26px;flex:none}.o.x{opacity:.3;text-decoration:line-through}.flag{width:96px;border-radius:4px;box-shadow:0 0 0 1px #0004;display:block}
+.bar{height:12px;border-radius:6px;background:#0007;overflow:hidden}.bar i{display:block;height:100%;background:#ffd23f}
+.fact{background:#ffffff14;border-radius:14px;padding:14px 16px;text-align:left}.fact p+p{margin-top:8px}
+</style></head><body><header id="hd" hidden></header><main id="m"></main>
+<script src="shared.js?v=1"></script><script src="net.js?v=1"></script><script>
+(function(){
+var $=function(i){return document.getElementById(i)},M=$('m'),mem={};
+function get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}}function put(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+var code=((location.search.match(/[?&]r=([A-Za-z]{4})/)||[])[1]||'').toUpperCase(),me=null,net,V=null,up=false,q=[],key='',last=0,end=0,total=1,shown=0,cele=-1;
+function uid(){return Math.random().toString(36).slice(2,10)}
+function send(p){p.a=uid();p.n=0;p.id=me&&me.id;q.push(p);net.send('act',p)}
+setInterval(function(){if(!net)return;q=q.filter(function(p){return ++p.n<9});q.forEach(function(p){if(p.n>1)net.send('act',p)})},600);
+function connect(c){code=c;try{me=JSON.parse(get('ec-'+c)||'null')}catch(e){me=null}try{history.replaceState(null,'','?r='+c)}catch(e){}
+ net=Net(c,function(e,p){if(e!=='st')return;last=Date.now();q=q.filter(function(x){return p.acks.indexOf(x.a)<0});var o=V;V=p;if(p.left){end=Date.now()+p.left;total=p.total}else end=0;draw()},
+ function(u){up=u;if(u){if(me)send({k:'join',name:me.name,t:me.team});net.send('hi',{})}draw()});draw()}
+function P(id){return V&&V.players.filter(function(p){return p.id===id})[0]}
+function set(k,h,f){if(k===key)return;key=k;shown=Date.now();M.innerHTML=h;scrollTo(0,0);if(f)f()}
+function on(id,f){var b=$(id);if(b)b.onclick=f}function vib(a){try{navigator.vibrate&&navigator.vibrate(a)}catch(e){}}
+function Q(){return '<h2>'+esc(V.q.es)+'</h2><p class="en">'+esc(V.q.en)+'</p>'}
+function choices(){return '<div class="bar"><i id="tb"></i></div>'+Q()+V.o.map(function(o,i){return '<button class="o'+(V.wrong===i?' x':'')+'" data-i="'+i+'"'+(V.wrong===i?' disabled':'')+'><em>'+'ABCD'[i]+'</em>'+opt(o)+'</button>'}).join('')}
+function wire(){vib([120,60,120]);[].forEach.call(M.querySelectorAll('[data-i]'),function(b){b.onclick=function(){if(Date.now()-shown<500)return;[].forEach.call(M.querySelectorAll('.o'),function(z){z.disabled=true});b.style.outline='4px solid #ffd23f';send({k:'ans',v:+b.dataset.i,i:V.i,ph:V.phase})}})}
+function draw(){var hd=$('hd');
+ if(!net){hd.hidden=true;set('code','<h1>¿Quién sabe del Ecuador?</h1><p>Escribe las 4 letras de la TV<br><span class="en">Type the 4 letters on the TV</span></p><form id="f"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Code"></form><button id="g">Entrar / Join</button><p><a href="tv.html" style="color:inherit">Esta pantalla es la TV / This screen is the TV</a></p>',function(){function g(e){if(e)e.preventDefault();var v=$('c').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(v))connect(v)}$('f').onsubmit=g;on('g',function(){g()})});return}
+ if(!V||!up){hd.hidden=true;set('wait','<h2>Buscando la TV...</h2><p class="en">Looking for the TV... Room '+esc(code)+'</p><button class="ghost" id="oc">Otro código / Different code</button>',function(){on('oc',function(){location.href=location.pathname})});return}
+ var p=me&&P(me.id);
+ if(!me){hd.hidden=true;set('name','<h1>¿Quién sabe del Ecuador?</h1><input id="n" maxlength="12" placeholder="Nombre / Name" autocomplete="off" aria-label="Nombre / Name"><p>Escoge tu equipo <span class="en">/ Pick your team</span></p><div class="row"><button class="t0" id="a">Rojo<br>Red</button><button class="t1" id="b">Verde<br>Green</button></div>',function(){function g(t){return function(){var v=$('n').value.trim();if(!v){$('n').focus();return}me={id:uid(),name:v.slice(0,12),team:t};put('ec-'+code,JSON.stringify(me));send({k:'join',name:me.name,t:t});try{navigator.wakeLock.request('screen').catch(function(){})}catch(e){}key='';draw()}}on('a',g(0));on('b',g(1))});return}
+ if(!p){if(!q.length)send({k:'join',name:me.name,t:me.team});set('joining','<h2>Entrando... / Joining...</h2>');return}
+ hd.hidden=false;hd.innerHTML='<b class="t0"><span>Rojo / Red</span>'+V.scores[0]+'</b><b class="t1"><span>Verde / Green</span>'+V.scores[1]+'</b>';
+ var ph=V.phase,k=ph+V.i+(V.active||''),a=P(V.active),mine=p.team===V.team;
+ if(ph==='lobby')set(k+p.team+V.ok+V.players.length,'<h1>¡Listo, '+esc(p.name)+'!</h1><p class="en">You\'re in!</p><div class="row"><button class="t0 '+(p.team?'off':'sel')+'" id="a">Rojo<br>Red</button><button class="t1 '+(p.team?'sel':'off')+'" id="b">Verde<br>Green</button></div><p>'+V.players.length+' jugadores / players</p><button id="s" '+(V.ok?'':'disabled')+'>Empezar / Start</button>'+(V.ok?'':'<p class="en">Cada equipo necesita un jugador.<br>Each team needs at least one player.</p>'),function(){function t(v){return function(){me.team=v;put('ec-'+code,JSON.stringify(me));send({k:'team',v:v})}}on('a',t(0));on('b',t(1));on('s',function(){this.disabled=true;send({k:'start'})})});
+ else if(ph==='read')set(k,Q()+'<p class="d" style="font-size:24px;color:#ffd23f">Lean primero...<br>Read first...</p>');
+ else if(ph==='open')set(k,Q()+'<button class="buzz t'+p.team+'" id="z">¡YA!<br><span style="font-size:.6em">BUZZ</span></button>',function(){vib(80);var b=$('z');function g(e){e.preventDefault();if(b.disabled)return;b.disabled=true;vib(60);send({k:'buzz',i:V.i})}b.addEventListener('pointerdown',g);b.onclick=g});
+ else if(ph==='ans'&&V.active===me.id)set(k,choices(),wire);
+ else if(ph==='steal'&&mine)set(k,'<h2 style="color:#ffd23f">¡A robar! / Steal it!</h2><p>El primer toque de tu equipo cuenta. <span class="en">First tap from your team counts.</span></p>'+choices(),wire);
+ else if(ph==='ans')set(k,Q()+'<h1>'+esc(a?a.name:'')+'</h1><p>está respondiendo <span class="en">/ is answering</span></p>'+(mine?'<p>Ayúdale. <span class="en">Help out!</span></p>':'<p>Prepárense para robar. <span class="en">Get ready to steal.</span></p>'));
+ else if(ph==='x')set(k,'<h1 style="font-size:130px;color:#ff5a5f">X</h1>',function(){if(mine)vib(400)});
+ else if(ph==='steal')set(k,Q()+'<h2>El otro equipo puede robar</h2><p class="en">The other team can steal</p>');
+ else if(ph==='show'){set(k+V.nx,'<h1>'+(V.won<0?'Nadie acertó<br><span class="en" style="font-size:.7em">Nobody got it</span>':'+1 '+TN[V.won][0]+'<br><span class="en" style="font-size:.7em">'+TN[V.won][1]+'</span>')+'</h1><div class="o" style="border-radius:14px"><em>'+'ABCD'[V.right]+'</em>'+opt(V.o[V.right],1)+'</div><div class="fact"><p>'+esc(V.fes)+'</p><p class="en">'+esc(V.fen)+'</p></div><button id="nx" '+(V.nx?'':'disabled')+'>Siguiente / Next</button>',function(){on('nx',function(){this.disabled=true;send({k:'next',i:V.i})})});if(cele!==V.i){cele=V.i;if(V.won===p.team){confetti(900);vib([80,50,80,50,200])}}}
+ else if(ph==='end'){set(k,'<h1>'+(V.win<0?'¡Empate!<br>A tie!':'¡Gana el '+TN[V.win][0]+'!<br>'+TN[V.win][1]+' wins!')+'</h1><p style="font-size:30px">'+V.scores[0]+' : '+V.scores[1]+'</p><p>¡Que viva el Ecuador! Feliz Navidad.</p>');if(cele!=='e'){cele='e';if(V.win===p.team)confetti(3000)}}
+}
+setInterval(function(){var b=$('tb');if(b)b.style.width=(end?Math.max(0,Math.min(100,(end-Date.now())/total*100)):0)+'%';if(net&&V&&Date.now()-last>9000){V=null;key='';draw()}if(net&&!V&&up)net.send('hi',{})},300);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&net){net.wake();net.send('hi',{})}});
+if(code)connect(code);else draw();
+})();
+</script></body></html>
